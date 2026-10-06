@@ -3181,13 +3181,14 @@ function Dashboard({ state, setState }) {
     setState(s => ({ ...s, ledger: [entry, ...s.ledger], excuseOpen: false, excuseText: '' }))
   }
   function resetWeek() {
-    if (!confirm('Reset week? Spent cash clears, your setup stays.')) return
-    setState(s => ({
-      ...s,
-      projects: s.projects.map(p => ({ ...p, spentCash: 0 })),
-      dailySpent: { Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0, Sun: 0 },
-      ledger: [{ ts: new Date().toLocaleTimeString(), desc: 'Weekly reset — new fiscal week', amt: totalCash, type: 'pos' }],
-    }))
+    if (!confirm('Reset week? This will archive the current week to History and clear all spent focus hours and inputs for a fresh week.')) return
+    setState(s => {
+      const rolled = performWeeklyRollover(s)
+      return {
+        ...rolled,
+        timer: null
+      }
+    })
   }
 
   return (
