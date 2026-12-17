@@ -3580,15 +3580,28 @@ function Dashboard({ state, setState }) {
                   const cardMultiplier = isPastSelectedDay ? 1.0 : cycleMultiplier
                   const dailyAlloc = baseDailyAlloc * cardMultiplier
                   const dailySp = p.dailySpent?.[selectedDay] ?? 0
-                  const dailyRem = Math.max(0, dailyAlloc - dailySp)
+
+                  // Calculate overfill carried over from earlier days in the week
+                  let carryoverIn = 0
+                  for (let i = 0; i < selectedIdx; i++) {
+                    const d = DAYS[i]
+                    const rawA = p.dailyAllocations?.[d]
+                    const baseA = (rawA !== undefined && rawA > 0) ? rawA : (defaultDailyMap[d] ?? 200)
+                    const allocD = baseA * (i < todayIdx ? 1.0 : cycleMultiplier)
+                    const spentD = p.dailySpent?.[d] ?? 0
+                    carryoverIn = Math.max(0, (spentD + carryoverIn) - allocD)
+                  }
+
+                  const effectiveSpent = dailySp + carryoverIn
+                  const dailyRem = Math.max(0, dailyAlloc - effectiveSpent)
                   const isDeactivated = false
                   
                   // Weekly metrics for summary
                   const weeklyAlloc = p.allocatedCash ?? 0
                   const weeklySp = p.spentCash ?? 0
                   
-                  const dailyPct = dailyAlloc > 0 ? (dailySp / dailyAlloc) * 100 : 0
-                  const isDailyCompleted = dailySp >= dailyAlloc && dailyAlloc > 0
+                  const dailyPct = dailyAlloc > 0 ? (effectiveSpent / dailyAlloc) * 100 : 0
+                  const isDailyCompleted = effectiveSpent >= dailyAlloc && dailyAlloc > 0
 
                   // Time formatting helpers
                   const spentHoursVal = dailySp / 100
@@ -3954,30 +3967,47 @@ function Dashboard({ state, setState }) {
                         </div>
                         
                         <div className="proj-progress-wrap" style={{ margin: '8px 0 6px', display: 'flex', overflow: 'hidden', borderRadius: '4px', background: 'var(--border)' }}>
-                          {dailySp <= dailyAlloc ? (
-                            <div
-                              className="proj-progress-fill"
-                              style={{
-                                width: `${dailyPct}%`,
-                                backgroundColor: theme.hex,
-                                height: '8px',
-                                borderRadius: '4px',
-                                transition: 'width 0.3s ease'
-                              }}
-                            />
+                          {effectiveSpent <= dailyAlloc ? (
+                            <>
+                              {carryoverIn > 0 && (
+                                <div
+                                  title={`${(carryoverIn / 100).toFixed(1)}h overfill carried over from previous day(s)`}
+                                  style={{
+                                    width: `${dailyAlloc > 0 ? (carryoverIn / dailyAlloc) * 100 : 0}%`,
+                                    backgroundColor: '#FF9500',
+                                    height: '8px',
+                                    transition: 'width 0.3s ease'
+                                  }}
+                                />
+                              )}
+                              {dailySp > 0 && (
+                                <div
+                                  className="proj-progress-fill"
+                                  style={{
+                                    width: `${dailyAlloc > 0 ? (dailySp / dailyAlloc) * 100 : 0}%`,
+                                    backgroundColor: theme.hex,
+                                    height: '8px',
+                                    transition: 'width 0.3s ease'
+                                  }}
+                                />
+                              )}
+                            </>
                           ) : (
                             <>
+                              {dailySp > 0 && (
+                                <div
+                                  style={{
+                                    width: `${(Math.min(dailySp, dailyAlloc) / effectiveSpent) * 100}%`,
+                                    backgroundColor: theme.hex,
+                                    height: '8px',
+                                    transition: 'width 0.3s ease'
+                                  }}
+                                />
+                              )}
                               <div
+                                title={carryoverIn > 0 ? `${(carryoverIn / 100).toFixed(1)}h overfill carried over from previous day(s)` : undefined}
                                 style={{
-                                  width: `${(dailyAlloc / dailySp) * 100}%`,
-                                  backgroundColor: theme.hex,
-                                  height: '8px',
-                                  transition: 'width 0.3s ease'
-                                }}
-                              />
-                              <div
-                                style={{
-                                  width: `${((dailySp - dailyAlloc) / dailySp) * 100}%`,
+                                  width: `${((effectiveSpent - Math.min(dailySp, dailyAlloc)) / effectiveSpent) * 100}%`,
                                   backgroundColor: '#FF9500',
                                   height: '8px',
                                   transition: 'width 0.3s ease'
