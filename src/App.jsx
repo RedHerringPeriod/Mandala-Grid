@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { RotateCcw, X, CheckCircle2, Sparkles, Clock, ShieldAlert, Wand2 } from 'lucide-react'
+import { cloneDefaultGrid } from './defaultGrid'
 
 const STORAGE_KEY = 'mandala_grid_v1'
 
@@ -64,7 +65,7 @@ function normalizeCell(cell) {
 function loadGrid() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return createEmptyGrid()
+    if (!raw) return cloneDefaultGrid()
     const parsed = JSON.parse(raw)
     if (
       Array.isArray(parsed) &&
@@ -76,7 +77,7 @@ function loadGrid() {
   } catch {
     // Ignore invalid stored data
   }
-  return createEmptyGrid()
+  return cloneDefaultGrid()
 }
 
 // Determine the role of a cell at global (row, col)
